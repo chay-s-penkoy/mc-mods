@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:;" />
-<title>Установка модов — Minecraft 26.1.2 (Fabric)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://cdn.modrinth.com; img-src 'self' data:;" />
+<title>Моды сервера — Minecraft 26.1.2 (Fabric)</title>
 <style>
   :root {
-    --bg: #13101c;
-    --card: #1d182b;
-    --card-2: #251f36;
+    --bg: #120f1a;
+    --card: #1c1729;
+    --card-2: #241e35;
     --border: rgba(255, 210, 175, 0.14);
     --text: #f7f3ee;
     --muted: #b6adc4;
     --accent: #f97316;
     --accent-2: #c084fc;
     --ok: #4ade80;
+    --warn: #fbbf24;
+    --err: #f87171;
   }
   * { box-sizing: border-box; }
   body {
@@ -30,263 +32,217 @@
     color: var(--text);
     line-height: 1.55;
   }
-  .container {
-    max-width: 860px;
-    margin: 0 auto;
-    padding: 32px 18px 64px;
-  }
-  .badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
+  .container { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .badge {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #fed7aa;
-    background: rgba(249,115,22,0.16);
-    border: 1px solid rgba(249,115,22,0.35);
-    padding: 4px 10px;
-    border-radius: 999px;
+    display: inline-block; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.03em; color: #fed7aa;
+    background: rgba(249,115,22,0.16); border: 1px solid rgba(249,115,22,0.35);
+    padding: 4px 10px; border-radius: 999px;
   }
-  .badge.safe {
-    color: #bbf7d0;
-    background: rgba(74,222,128,0.14);
-    border-color: rgba(74,222,128,0.35);
+  .badge.safe { color: #bbf7d0; background: rgba(74,222,128,0.14); border-color: rgba(74,222,128,0.35); }
+  .badge.muted { color: var(--muted); background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+  h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 35px); line-height: 1.15; }
+  .lead { margin: 0 0 22px; color: var(--muted); font-size: 15px; }
+
+  .missing-banner {
+    display: none;
+    background: linear-gradient(155deg, rgba(249,115,22,0.18), rgba(192,132,252,0.10) 60%, var(--card));
+    border: 1.5px solid rgba(249,115,22,0.6);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.35);
   }
-  h1 {
-    margin: 0 0 8px;
-    font-size: clamp(26px, 4vw, 36px);
-    line-height: 1.15;
+  .missing-banner.show { display: block; }
+  .missing-banner h2 { margin: 0 0 6px; font-size: 20px; color: #ffedd5; }
+  .missing-banner p { margin: 0 0 14px; font-size: 14px; color: #e9dfd7; }
+  .missing-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .missing-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(13,11,20,0.65); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 13px; font-size: 14px;
   }
-  .lead {
-    margin: 0 0 26px;
-    color: var(--muted);
-    font-size: 15px;
-  }
+  .missing-row .meta { font-size: 12px; color: var(--muted); }
+  .missing-row .ver-hint { font-size: 12px; color: var(--warn); }
+  .actions-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
   .hero-actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 14px;
-    margin-bottom: 26px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px; margin-bottom: 22px;
   }
   .dl-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 18px;
+    display: flex; flex-direction: column; gap: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px;
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
   .dl-card.primary {
-    border-color: rgba(249,115,22,0.45);
-    background: linear-gradient(160deg, rgba(249,115,22,0.12), var(--card) 60%);
+    border-color: rgba(74,222,128,0.45);
+    background: linear-gradient(160deg, rgba(74,222,128,0.11), var(--card) 62%);
   }
-  .dl-card h2 {
-    margin: 0;
-    font-size: 18px;
+  .dl-card.highlight {
+    border-color: rgba(249,115,22,0.75);
+    box-shadow: 0 0 0 2px rgba(249,115,22,0.25);
   }
-  .dl-card p {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--muted);
-    flex: 1;
-  }
+  .dl-card h2 { margin: 0; font-size: 17.5px; }
+  .dl-card p { margin: 0; font-size: 13.5px; color: var(--muted); flex: 1; }
   .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
-    padding: 11px 16px;
-    border-radius: 10px;
-    border: none;
-    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    text-decoration: none; font-weight: 600; font-size: 14px;
+    padding: 10px 16px; border-radius: 10px; border: none; cursor: pointer;
     transition: transform 0.12s, opacity 0.12s;
   }
-  .btn:hover { opacity: 0.92; transform: translateY(-1px); }
-  .btn-primary {
-    background: linear-gradient(135deg, #fb923c, #f97316);
-    color: #180d06;
+  .btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #fb923c, #f97316); color: #180d06; }
+  .btn-green { background: linear-gradient(135deg, #4ade80, #22c55e); color: #052210; }
+  .btn-secondary { background: linear-gradient(135deg, #c084fc, #a855f7); color: #160921; }
+  .btn-ghost { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid rgba(255,255,255,0.16); }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+
+  .status-line {
+    font-size: 13px; color: var(--ok); min-height: 20px; margin-top: 8px;
   }
-  .btn-secondary {
-    background: linear-gradient(135deg, #c084fc, #a855f7);
-    color: #160921;
-  }
+  .status-line.err { color: var(--err); }
+
   .section {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 20px;
-    margin-bottom: 18px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; margin-bottom: 18px;
   }
-  .section h3 {
-    margin: 0 0 12px;
-    font-size: 17px;
-  }
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
+  .section h3 { margin: 0 0 12px; font-size: 17px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 11px; }
   .tab {
-    background: var(--card-2);
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 12px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
+    background: var(--card-2); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
   }
-  .tab.active {
-    background: var(--accent);
-    color: #1a0f07;
-    border-color: transparent;
-  }
+  .tab.active { background: var(--accent); color: #1a0f07; border-color: transparent; }
   .cmd-box {
-    position: relative;
-    background: #0d0b14;
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 10px;
-    padding: 14px 104px 14px 14px;
+    position: relative; background: #0d0b14; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 14px 110px 14px 14px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
-    color: #f8e9d6;
-    overflow-x: auto;
-    max-height: 240px;
-    overflow-y: auto;
-    white-space: pre;
+    font-size: 12px; color: #f8e9d6; overflow-x: auto; max-height: 240px;
+    overflow-y: auto; white-space: pre;
   }
   .copy-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: rgba(255,255,255,0.12);
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 7px;
-    padding: 5px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(255,255,255,0.12); color: #fff;
+    border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+    padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
-  .copy-btn.copied {
-    background: var(--ok);
-    color: #072210;
-    border-color: transparent;
+  .copy-btn.copied { background: var(--ok); color: #072210; border-color: transparent; }
+  .note { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+  code { background: rgba(255,255,255,0.07); padding: 1px 5px; border-radius: 5px; font-size: 0.92em; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
   }
-  .note {
-    margin: 10px 0 0;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-  ol.steps {
-    margin: 0;
-    padding-left: 20px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-  ol.steps li { margin-bottom: 8px; }
-  ol.steps b { color: var(--text); }
+  .toolbar-left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .mod-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-    gap: 8px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 8px;
   }
   .mod-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: var(--card-2);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 9px;
-    padding: 8px 11px;
-    font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card-2); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px;
   }
-  .mod-main {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
+  .mod-item.is-missing { border-color: rgba(249,115,22,0.7); background: rgba(249,115,22,0.12); }
+  .mod-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .mod-main input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+  .mod-info { min-width: 0; }
   .mod-dl {
-    color: var(--text);
-    text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: block; color: var(--text); text-decoration: none; font-weight: 500;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .mod-dl:hover { color: #fdba74; text-decoration: underline; }
-  .mod-links {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-  .mod-tag {
-    font-size: 11px;
-    color: #fdba74;
-  }
+  .mod-ver { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mod-links { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .mod-tag { font-size: 10.5px; color: #fdba74; }
+  .mod-tag.self { color: #bbf7d0; }
   .mod-page {
-    font-size: 11px;
-    color: var(--muted);
-    text-decoration: none;
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 5px;
-    padding: 1px 6px;
+    font-size: 11px; color: var(--muted); text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 1px 6px;
   }
   .mod-page:hover { color: var(--text); border-color: rgba(255,255,255,0.35); }
-  .footer {
-    text-align: center;
-    font-size: 12.5px;
-    color: var(--muted);
-    margin-top: 24px;
-  }
+
+  details.sec { background: rgba(74,222,128,0.06); border: 1px solid rgba(74,222,128,0.28); border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; }
+  details.sec summary { cursor: pointer; font-weight: 600; color: #bbf7d0; font-size: 14.5px; }
+  details.sec ul { margin: 10px 0 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); }
+  details.sec li { margin-bottom: 6px; }
+  details.sec b { color: var(--text); }
+  .footer { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 24px; }
 </style>
 </head>
 <body>
 <div class="container">
   <div class="badges">
     <div class="badge">Minecraft 26.1.2 · Fabric 0.20.1</div>
-    <div class="badge safe">HTTPS · Официальный Modrinth CDN</div>
+    <div class="badge safe">HTTPS · Проверка SHA-256 в браузере</div>
+    <div class="badge muted" id="updatedBadge">Сборка обновлена</div>
   </div>
-  <h1>Установка модов сервера</h1>
+  <h1>Моды сервера</h1>
   <p class="lead">
-    Все файлы скачиваются напрямую с официальных серверов <b>Modrinth</b> по защищённому HTTPS с проверкой контрольных сумм SHA-256 / SHA-512.
+    Официальные моды скачиваются напрямую с <b>Modrinth CDN</b> по HTTPS, а каждый файл проверяется по контрольной сумме <b>SHA-256</b> прямо в браузере перед сохранением.
   </p>
 
-  <div class="hero-actions">
-    <div class="dl-card primary">
-      <h2>Вся сборка (.mrpack · 1 клик)</h2>
-      <p>Для <b>PrismLauncher</b> и <b>Modrinth App</b>. Архив весит 4 КБ и содержит только официальные ссылки Modrinth и хеши — лаунчер сам скачает и проверит все 21 мод.</p>
-      <a class="btn btn-primary" href="./pack-26.1.2.mrpack" download>Скачать сборку (.mrpack)</a>
+  <!-- Персональный блок, если пришли по ссылке ?missing=... -->
+  <div class="missing-banner" id="missingBanner">
+    <h2 id="missingTitle">Недостающие моды</h2>
+    <p id="missingDesc">Сервер определил, каких именно файлов не хватает (или какие устарели). Скачай только их — остальные моды трогать не нужно.</p>
+    <div class="missing-list" id="missingList"></div>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="dlMissingZipBtn">⬇ Скачать только недостающие (.zip · SHA-256)</button>
+      <a class="btn btn-secondary" id="dlSingleBtn" style="display:none" download>⬇ Скачать этот .jar напрямую</a>
+      <a class="btn btn-ghost" href="#automodpack">⚡ Или поставить AutoModpack</a>
     </div>
+    <div class="status-line" id="missingStatus"></div>
+  </div>
+
+  <!-- Главные способы установки -->
+  <div class="hero-actions">
+    <div class="dl-card primary" id="automodpack">
+      <h2>⚡ AutoModpack (1 раз — и забыть)</h2>
+      <p>
+        Поставь <b>1 файл</b> в папку <code>mods</code> — дальше при заходе на сервер недостающие и обновлённые моды докачаются сами. Личные моды (шейдеры, миникарта и т.д.) не трогает. <i>Полностью опционально.</i>
+      </p>
+      <div class="actions-row">
+        <a class="btn btn-green" id="amDownloadBtn" href="#" rel="noopener noreferrer">Скачать AutoModpack (.jar)</a>
+        <a class="btn btn-ghost btn-sm" id="amPageBtn" href="https://modrinth.com/mod/automodpack" target="_blank" rel="noopener noreferrer">Modrinth</a>
+      </div>
+    </div>
+
     <div class="dl-card">
-      <h2>Только новый мод (Подушки)</h2>
-      <p>Если раньше уже играл и не хватает только <b>Cushion Backport</b> — прямая загрузка с официального Modrinth CDN.</p>
-      <a class="btn btn-secondary" href="https://cdn.modrinth.com/data/DBGOO7gw/versions/HmxaVSYa/cushionbackport-26.1.2-Fabric-1.0.5.jar" rel="noopener noreferrer">Скачать Подушки (.jar · 158 КБ)</a>
+      <h2>📦 Вся сборка (.mrpack · 1 клик)</h2>
+      <p>Для <b>PrismLauncher</b> и <b>Modrinth App</b>. Импортируй файл — лаунчер сам скачает и проверит все моды (включая наш Village HUD и ModGate).</p>
+      <a class="btn btn-secondary" href="./pack-26.1.2.mrpack" download>Скачать сборку (.mrpack)</a>
     </div>
   </div>
 
+  <!-- Безопасность -->
+  <details class="sec">
+    <summary>🛡 Как устроена безопасность (подмена файлов невозможна)</summary>
+    <ul>
+      <li><b>Независимый HTTPS-хостинг:</b> страница работает на GitHub Pages по HTTPS — игровой сервер (VPS) физически не может изменить её код или список контрольных сумм.</li>
+      <li><b>Прямая загрузка с официального Modrinth CDN:</b> все сторонние моды (и сам AutoModpack) качаются напрямую с <code>cdn.modrinth.com</code> по HTTPS.</li>
+      <li><b>Криптографическая проверка SHA-256 в браузере:</b> перед сборкой <code>.zip</code> браузер вычисляет SHA-256 каждого скачанного <code>.jar</code> через Web Crypto API. Если не совпадёт хоть один байт — загрузка немедленно отменяется.</li>
+      <li><b>AutoModpack опционален и изолирован:</b> на сервере задан строгий белый список только клиентских модов (серверные моды, конфиги и секреты недоступны), передача идёт по TLS с привязкой сертификата (certificate pinning) и индивидуальным секретом игрока, стандартные моды всё равно качаются с Modrinth CDN, а удалять чужие файлы на ПК серверу запрещено.</li>
+    </ul>
+  </details>
+
+  <!-- Установка одной командой -->
   <div class="section">
-    <h3>⚡ Установка одной командой (с проверкой SHA-256)</h3>
+    <h3>⌨️ Установка одной командой (проверка SHA-256 + автоочистка старых версий)</h3>
     <div class="tabs" id="osTabs">
       <button class="tab active" data-os="mac">macOS (Терминал)</button>
       <button class="tab" data-os="win">Windows (PowerShell)</button>
     </div>
     <div class="tabs" id="packTabs">
-      <button class="tab active" data-pack="cushion">Только Подушки</button>
-      <button class="tab" data-pack="all">Вся сборка (21 мод)</button>
+      <button class="tab" data-pack="missing" id="tabMissing" style="display:none">Только недостающие</button>
+      <button class="tab active" data-pack="automodpack">Только AutoModpack (1 файл)</button>
+      <button class="tab" data-pack="selected">Выбранные галочками</button>
+      <button class="tab" data-pack="required">Все обязательные</button>
     </div>
     <div class="tabs" id="launcherTabs">
       <button class="tab active" data-launcher="prism">PrismLauncher (Fabulously Optimized)</button>
@@ -296,87 +252,405 @@
       <code id="cmdText"></code>
       <button class="copy-btn" id="copyBtn">Скопировать</button>
     </div>
-    <p class="note">Команда скачивает файлы напрямую с <code>cdn.modrinth.com</code> во временный файл и переносит в <code>mods</code> только после совпадения SHA-256. Если сборка в PrismLauncher называется иначе — замени <code>Fabulously Optimized</code> на своё название.</p>
+    <p class="note">Команда скачивает каждый файл во временный файл, сверяет SHA-256, и только после совпадения удаляет старую версию этого мода (если была) и переносит новый <code>.jar</code> в <code>mods</code>. Если в PrismLauncher сборка называется иначе — замени <code>Fabulously Optimized</code> на своё название.</p>
   </div>
 
+  <!-- Все моды с галочками -->
   <div class="section">
-    <h3>📁 Как установить вручную</h3>
-    <ol class="steps">
-      <li><b>PrismLauncher / Modrinth App:</b> скачай <code>pack-26.1.2.mrpack</code> → <b>Добавить сборку → Импорт</b> (или просто перетащи файл в окно лаунчера).</li>
-      <li><b>Если уже есть сборка (или TLauncher):</b> открой папку <code>mods</code> в лаунчере и перетащи туда скачанные <code>.jar</code> файлы из списка ниже (или выполни команду выше).</li>
-      <li>Перезапусти Minecraft и заходи на сервер — тебя автоматически пустит в основной мир.</li>
-    </ol>
-  </div>
-
-  <div class="section">
-    <h3>📦 Все моды по отдельности (21 файл · официальный Modrinth)</h3>
+    <div class="toolbar">
+      <h3 style="margin:0" id="allModsTitle">📋 Все моды сервера</h3>
+      <div class="toolbar-left">
+        <button class="btn btn-ghost btn-sm" id="selReqBtn">Обязательные</button>
+        <button class="btn btn-ghost btn-sm" id="selAllBtn">Все</button>
+        <button class="btn btn-ghost btn-sm" id="selNoneBtn">Снять</button>
+        <button class="btn btn-primary btn-sm" id="dlSelectedZipBtn">⬇ Скачать выбранные (.zip)</button>
+      </div>
+    </div>
+    <div class="status-line" id="gridStatus"></div>
     <div class="mod-grid" id="modGrid"></div>
   </div>
 
-  <div class="footer">Minecraft 26.1.2 · Fabric 0.20.1 · Все ссылки ведут на официальный Modrinth</div>
+  <div class="footer">Minecraft 26.1.2 · Fabric 0.20.1 · Прямая загрузка с Modrinth CDN + SHA-256</div>
 </div>
 
 <script>
-const MODS = [{"title": "Cushion Backport (Подушки)", "file": "cushionbackport-26.1.2-Fabric-1.0.5.jar", "tag": "НОВЫЙ", "url": "https://cdn.modrinth.com/data/DBGOO7gw/versions/HmxaVSYa/cushionbackport-26.1.2-Fabric-1.0.5.jar", "page": "https://modrinth.com/mod/cushions-backport", "sha256": "818c2acc3fc81d132ffe40126e3de09412c5c11b9e4a28fc72ab2aab0177c023"}, {"title": "Fabric API", "file": "fabric-api-0.155.3+26.1.2.jar", "tag": "База", "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/3dM0X6ou/fabric-api-0.155.3%2B26.1.2.jar", "page": "https://modrinth.com/mod/fabric-api", "sha256": "7fe7bea3dbb7b2e9ff998ab583130cd62fab22ab8a5229656ff14b2e648c91dd"}, {"title": "Cloth Config", "file": "cloth-config-26.1.154.jar", "tag": "База", "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/GFM8zh9J/cloth-config-26.1.154.jar", "page": "https://modrinth.com/mod/cloth-config", "sha256": "fb7a5d869ce10eaac2c2fe9ab84b4fc011a1fbfa575a93be9845a386a7f0c7d3"}, {"title": "Player Animation Lib", "file": "PlayerAnimationLibMerged-1.2.8+mc.26.1.jar", "tag": "База", "url": "https://cdn.modrinth.com/data/ha1mEyJS/versions/QmAdOGjK/PlayerAnimationLibMerged-1.2.8%2Bmc.26.1.jar", "page": "https://modrinth.com/mod/player-animation-library", "sha256": "6d863d3a5e81ba59b004342756e7bd50720058d16e113e87eb97603b523dfb51"}, {"title": "Spell Engine", "file": "spell_engine-fabric-1.10.9+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/XvoWJaA2/versions/l9aceuXX/spell_engine-fabric-1.10.9%2B26.1.2.jar", "page": "https://modrinth.com/mod/spell-engine", "sha256": "741d4aa2cf444f7670493127e554ce4c55899a391bbfb87df786eb1d14781e81"}, {"title": "Spell Power", "file": "spell_power-fabric-1.6.2+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/8ooWzSQP/versions/1QnsfrhD/spell_power-fabric-1.6.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/spell-power", "sha256": "01dad6471ca47ee834ab009fe81579aac70a2c14571ae53e3788cb9051acb8d6"}, {"title": "Better Combat", "file": "bettercombat-fabric-3.2.2+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/1UMcSrDb/bettercombat-fabric-3.2.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/better-combat", "sha256": "a6c0b13101f3d00cc33ad7b161dfafb1570cd7e0e30aff4734314420df5682a6"}, {"title": "Wizards", "file": "wizards-fabric-3.1.3.002+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/NkGaQMDA/versions/6GrbSV8E/wizards-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/wizards", "sha256": "bd206621bb115304916f5f9d4b094538657597c131f8cda1ffadeeb858eeea65"}, {"title": "Paladins & Priests", "file": "paladins-fabric-3.1.3.002+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/FxXkHaLe/versions/MewONRsn/paladins-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/paladins-and-priests", "sha256": "49a44266d3ec26934e05d915587f32e2d63a91995b08f3f631119ba163d02ea1"}, {"title": "Archers", "file": "archers-fabric-3.1.3.002+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/QgooUXAJ/versions/iTQvlbsz/archers-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/archers", "sha256": "0b757cac6c56089d1251b4a104b03e6ab34adf65eb4bcb1b3a97a9e3797b51a5"}, {"title": "Rogues & Warriors", "file": "rogues-fabric-3.1.3.002+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/3MKqoGuP/versions/PQrEjztF/rogues-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/rogues-and-warriors", "sha256": "fd2a56f397221e6110d049f852570b0c6150cb671870e439877a224c0f925099"}, {"title": "Relics (RPG)", "file": "relics-fabric-1.4.1+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/BDQucwF0/versions/3f9F1yNK/relics-fabric-1.4.1%2B26.1.2.jar", "page": "https://modrinth.com/mod/relics-rpg", "sha256": "8fdc261cb8fab263fc0fcf0a95fdd1b458da37bb1b45a4669d093ba357fbb9e3"}, {"title": "Skill Tree (RPG)", "file": "skill_tree-fabric-1.6.2+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/PjDhruSC/versions/CoXSPb1I/skill_tree-fabric-1.6.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/skill-tree", "sha256": "12ecb42542a84dcf503b0b5c54aac8894b8a8400a28abf4fd8d49197f863b297"}, {"title": "Pufferfish's Skills", "file": "puffish_skills-0.19.2-26.1-fabric.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/hqQqvaa4/versions/Uhs6RdHK/puffish_skills-0.19.2-26.1-fabric.jar", "page": "https://modrinth.com/mod/skills", "sha256": "49b36130a856b22518586e8296621ee16be54bdb0009807364d13718c0952d9c"}, {"title": "Runes", "file": "runes-fabric-1.3.2+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/lP9Yrr1E/versions/49w4X0AF/runes-fabric-1.3.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/runes", "sha256": "fce218c50dbf911985636bdea3e1d5fa89ceb05e21e7020ab91a7e7eff89d6a3"}, {"title": "Ranged Weapon API", "file": "ranged_weapon_api-fabric-4.0.0+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/AqaIIO6D/versions/7lq0P8Ck/ranged_weapon_api-fabric-4.0.0%2B26.1.2.jar", "page": "https://modrinth.com/mod/ranged-weapon-api", "sha256": "7cb66803dd376f46dc592a27618941413ef82591a62efdbf1c198284022ef595"}, {"title": "Critical Strike", "file": "critical_strike-fabric-1.0.6+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/ilvNBzFn/versions/VtX28Kqr/critical_strike-fabric-1.0.6%2B26.1.2.jar", "page": "https://modrinth.com/mod/critical-strike", "sha256": "964705a1c2dcccad5317ed83e3e64b8e31d371c602dd9ad925a8223d14a21e18"}, {"title": "Trinkets", "file": "trinkets-4.0.1+26.1.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/XaT8sLP6/versions/XkGsalta/trinkets-4.0.1%2B26.1.jar", "page": "https://modrinth.com/mod/trinkets-updated", "sha256": "c7a77d268dd8a291059b67380d50e99f8d55a9b18f8de66a412a9ef6a4e02bff"}, {"title": "Armor Model API", "file": "armor_model_api-fabric-1.1.2+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/onz2NN2n/versions/H8Tfhy45/armor_model_api-fabric-1.1.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/armor-model-api", "sha256": "cdc766090fb3f9bebed3c47bd3b64288de5a27f0c7e590a4c9dc6e194b42ee61"}, {"title": "Bundle API", "file": "bundle-api-fabric-3.0.0+26.1.2.jar", "tag": "RPG", "url": "https://cdn.modrinth.com/data/n8QN6Z1a/versions/l1crvwev/bundle-api-fabric-3.0.0%2B26.1.2.jar", "page": "https://modrinth.com/mod/bundle-api", "sha256": "c3d955a5072f0dc39c5ff6b7bad7ac64d0842122e1fe1bb6b9890087d1eb8c71"}, {"title": "Simple Voice Chat", "file": "voicechat-fabric-2.6.22+26.1.2.jar", "tag": "Опц.", "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/Z8DASI8B/voicechat-fabric-2.6.22%2B26.1.2.jar", "page": "https://modrinth.com/mod/simple-voice-chat", "sha256": "263907108ecc91935ffad3ac03d839316c9e3996944de1177ff1d336a4ab551d"}];
+const MANIFEST = {"generated_at": "2026-12-07T13:19:57.408489+00:00", "minecraft": "26.1.2", "fabric_loader": "0.20.1", "automodpack": {"id": "automodpack", "title": "AutoModpack", "version": "4.0.7", "filename": "automodpack-mc26.1.2-fabric-4.0.7.jar", "url": "https://cdn.modrinth.com/data/k68glP2e/versions/doFzscPm/automodpack-mc26.1.2-fabric-4.0.7.jar", "page": "https://modrinth.com/mod/automodpack", "size": 15964897, "sha1": "765b8341d06163bf49bd90e9d196eeeca781457d", "sha256": "5f49037f770bfd11573c24dfe89ca878bf1921883f46790a01f64fea626d10db", "sha512": "761dfcc0207e5242541a68446fe38462adbf8a509454d99856c46961ca2e559dcfdeeaa95dc594733c3627057dc6da426abff4810f86a11ee4da142a4c2d1c67"}, "mods": [{"id": "village_hud", "title": "Village HUD (Календарь и монеты)", "version": "1.2.0+26.1.2", "category": "required", "tag": "Наш мод", "filename": "village-hud-1.2.0+26.1.2.jar", "glob": "village-hud-*.jar", "source": "self", "url": "./files/village-hud-1.2.0+26.1.2.jar", "page": null, "size": 31690, "sha1": "078b395e968012b5bfbb5562e413fe5c5eb73f01", "sha256": "03bc51c421fca72de6a767505ce4b4e6790a41af217b792747b209d55b2576e9", "sha512": "3904a07df5eb1c3de116d6438513177810df64f10640083f8c15657a5aa0db43028a5b313b981ea0de905c8f0c3c936302bddcdc7bcbca2921480f8b51de6e60"}, {"id": "modgate", "title": "ModGate (Проверка версии модов)", "version": "1.0.2", "category": "required", "tag": "База", "filename": "modgate-1.0.2.jar", "glob": "modgate-*.jar", "source": "self", "url": "./files/modgate-1.0.2.jar", "page": null, "size": 11338, "sha1": "0cc452da59717154ca98ec3c5239cd76b87deb1e", "sha256": "5c379d6f47d31a4f8a8c6f762de7e9ffaddca0a03b839ffb687087047e212f17", "sha512": "9fd5f7a9a9d58ec3a968c56fd2bfc31aebc51d955e78f4d07c06fbeb76f6dad4398e7f5bb811de72436e744f5b9208ac211857a0aa7a2c909a5182b01b559aff"}, {"id": "cushionbackport", "title": "Cushion Backport (Подушки)", "version": "26.1.2-Fabric-1.0.5", "category": "required", "tag": "Декор", "filename": "cushionbackport-26.1.2-Fabric-1.0.5.jar", "glob": "cushionbackport-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/DBGOO7gw/versions/HmxaVSYa/cushionbackport-26.1.2-Fabric-1.0.5.jar", "page": "https://modrinth.com/mod/cushions-backport", "size": 161364, "sha1": "5603015e9d75006e6559239f7ab05d70fdb2eb1a", "sha256": "818c2acc3fc81d132ffe40126e3de09412c5c11b9e4a28fc72ab2aab0177c023", "sha512": "eb7b079607e374e8659779c0ab319bcdf013e6a148930b5150413fdbc31ba6d484c96fde1e907be8fa942d44d34e02aef05cd5c94cba64683def1b1229ee1673"}, {"id": "fabric-api", "title": "Fabric API", "version": "0.155.3+26.1.2", "category": "base", "tag": "База", "filename": "fabric-api-0.155.3+26.1.2.jar", "glob": "fabric-api-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/3dM0X6ou/fabric-api-0.155.3%2B26.1.2.jar", "page": "https://modrinth.com/mod/fabric-api", "size": 2521340, "sha1": "16c30dfcceaed1ac3b6ac84cbd348a906dc5093e", "sha256": "7fe7bea3dbb7b2e9ff998ab583130cd62fab22ab8a5229656ff14b2e648c91dd", "sha512": "fa0308b42e9cd0dc3ff946f246d199d74547e0c946d7e3c9780a2537155307baf25129f69bd1349273babf879ffb4608b7e4af0740938f9c0f7b371b1c67d6ca"}, {"id": "cloth-config", "title": "Cloth Config", "version": "26.1.154", "category": "base", "tag": "База", "filename": "cloth-config-26.1.154.jar", "glob": "cloth-config-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/GFM8zh9J/cloth-config-26.1.154.jar", "page": "https://modrinth.com/mod/cloth-config", "size": 1135373, "sha1": "832f9047bc4af13587709c74f7c37e1c8579d1eb", "sha256": "fb7a5d869ce10eaac2c2fe9ab84b4fc011a1fbfa575a93be9845a386a7f0c7d3", "sha512": "8bfb75f2cac0a9910316c6a368a228c0f8f1261ac6f03dec5fba594e1619ac04334a3df4fb29778d61d0b8290d55949371a523d722b35501bf9a2902956d3b17"}, {"id": "player_animation_library", "title": "Player Animation Lib", "version": "1.2.8+mc.26.1", "category": "base", "tag": "База", "filename": "PlayerAnimationLibMerged-1.2.8+mc.26.1.jar", "glob": "PlayerAnimationLib*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/ha1mEyJS/versions/QmAdOGjK/PlayerAnimationLibMerged-1.2.8%2Bmc.26.1.jar", "page": "https://modrinth.com/mod/player-animation-library", "size": 420035, "sha1": "8ee9d476ac0c688c54495b53534b13eab460a211", "sha256": "6d863d3a5e81ba59b004342756e7bd50720058d16e113e87eb97603b523dfb51", "sha512": "5e259e531dd667ec58eca115d52b828411309112db5d1aa9331a8ead905a613a3f80cb3eec6d0fddabf2e59eadcef3f0dd6aab45012866af8388456feefc4e8c"}, {"id": "spell_engine", "title": "Spell Engine", "version": "1.10.9+26.1.2", "category": "required", "tag": "RPG", "filename": "spell_engine-fabric-1.10.9+26.1.2.jar", "glob": "spell_engine-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/XvoWJaA2/versions/l9aceuXX/spell_engine-fabric-1.10.9%2B26.1.2.jar", "page": "https://modrinth.com/mod/spell-engine", "size": 4756574, "sha1": "13c4c0a07293ea44abbb232281d1978744244293", "sha256": "741d4aa2cf444f7670493127e554ce4c55899a391bbfb87df786eb1d14781e81", "sha512": "441313d7a79980a71252478569f6fbd0186b430de7da385e8bacd9db614877699919300dfda4a6f4969fa2d0384455293576552db5daeb31fa8d0dfd1cb58172"}, {"id": "spell_power", "title": "Spell Power", "version": "1.6.2+26.1.2", "category": "required", "tag": "RPG", "filename": "spell_power-fabric-1.6.2+26.1.2.jar", "glob": "spell_power-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/8ooWzSQP/versions/1QnsfrhD/spell_power-fabric-1.6.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/spell-power", "size": 226508, "sha1": "10ab9c6c04f33706e031f0f69f5d4c2fe13373d0", "sha256": "01dad6471ca47ee834ab009fe81579aac70a2c14571ae53e3788cb9051acb8d6", "sha512": "d8e4d09b409c06c880c5b1c07749b78e3dbfc2a52ea4db7b785d39aeec78090ac87a61bcc0f413a4c912d3862f0a307c215a9e4f17326c1a2b817a4cbb399e95"}, {"id": "bettercombat", "title": "Better Combat", "version": "3.2.2+26.1.2", "category": "required", "tag": "RPG", "filename": "bettercombat-fabric-3.2.2+26.1.2.jar", "glob": "bettercombat-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/1UMcSrDb/bettercombat-fabric-3.2.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/better-combat", "size": 930425, "sha1": "17bd91141c0329fea28bfc09d4a91592dd75375a", "sha256": "a6c0b13101f3d00cc33ad7b161dfafb1570cd7e0e30aff4734314420df5682a6", "sha512": "985b7f1604972ac9bc91717e40d0e8b6e2d03354ed6a56b1c5a879b00f49c9b057d207b3e6513b8314716d83b09b07d441bc2415ea8e9dbfdac8d060b9e8820c"}, {"id": "wizards", "title": "Wizards (RPG)", "version": "3.1.3.002+26.1.2", "category": "required", "tag": "RPG", "filename": "wizards-fabric-3.1.3.002+26.1.2.jar", "glob": "wizards-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/NkGaQMDA/versions/6GrbSV8E/wizards-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/wizards", "size": 4572670, "sha1": "07d0e5d40766b4b42d4e8b0adbc5af6199e0ddd7", "sha256": "bd206621bb115304916f5f9d4b094538657597c131f8cda1ffadeeb858eeea65", "sha512": "76dd2edafffa0abc78a5e0472c8a6ce4a001aec3dc6c6cdf1c2e01fb90e076113cde6c5f0c6922add6d3cc547474657bfc4fb5f5d913d4750c79435853c429c1"}, {"id": "paladins", "title": "Paladins & Priests (RPG)", "version": "3.1.3.002+26.1.2", "category": "required", "tag": "RPG", "filename": "paladins-fabric-3.1.3.002+26.1.2.jar", "glob": "paladins-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/FxXkHaLe/versions/MewONRsn/paladins-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/paladins-and-priests", "size": 3139037, "sha1": "256bc1885681d6fd0ce3506290926fa7e5569a9e", "sha256": "49a44266d3ec26934e05d915587f32e2d63a91995b08f3f631119ba163d02ea1", "sha512": "ba75645a1576c42f07521a89e44d8f0271c15eea9e58f00e7b4981eb47d590461a86c6da5f0708b2ca6f4687aadc433de3c7c5ad81d86196a21d1c2e815ac3ea"}, {"id": "archers", "title": "Archers (RPG)", "version": "3.1.3.002+26.1.2", "category": "required", "tag": "RPG", "filename": "archers-fabric-3.1.3.002+26.1.2.jar", "glob": "archers-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/QgooUXAJ/versions/iTQvlbsz/archers-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/archers", "size": 964318, "sha1": "9d51f115d6226de7d05360f4c5fe34700bbc2812", "sha256": "0b757cac6c56089d1251b4a104b03e6ab34adf65eb4bcb1b3a97a9e3797b51a5", "sha512": "87ad8e0dea74f3ba4b7b04562497f816f76e255134f3cf691573a8da8567cd319f89c833ce6caf6959a284653c960b2572ac0fe4268109eec9bf56ebe0720f42"}, {"id": "rogues", "title": "Rogues & Warriors (RPG)", "version": "3.1.3.002+26.1.2", "category": "required", "tag": "RPG", "filename": "rogues-fabric-3.1.3.002+26.1.2.jar", "glob": "rogues-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/3MKqoGuP/versions/PQrEjztF/rogues-fabric-3.1.3.002%2B26.1.2.jar", "page": "https://modrinth.com/mod/rogues-and-warriors", "size": 1809426, "sha1": "2140487772a6033d3af3bea9b8c5666f09779408", "sha256": "fd2a56f397221e6110d049f852570b0c6150cb671870e439877a224c0f925099", "sha512": "a7ab12f68c5119bb02d864a89606b5f9f511289776d412dcefa2f766c8bddcfb5d835d0ea721c697084834cd189a13c5cd18bcdcebf3618997e4ba65cef4ef6e"}, {"id": "relics_rpgs", "title": "Relics (RPG)", "version": "1.4.1+26.1.2", "category": "required", "tag": "RPG", "filename": "relics-fabric-1.4.1+26.1.2.jar", "glob": "relics-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/BDQucwF0/versions/3f9F1yNK/relics-fabric-1.4.1%2B26.1.2.jar", "page": "https://modrinth.com/mod/relics-rpg", "size": 2204562, "sha1": "aa459bbf9cca37827989109262ad93cebe69f758", "sha256": "8fdc261cb8fab263fc0fcf0a95fdd1b458da37bb1b45a4669d093ba357fbb9e3", "sha512": "016c04f3ed31f5d6a31e866cb8d03673d444903f187a71b984cec37c5a6a2c622f94bb971d5f4c4c7eb9c2d3d7d8ce8c3805ced7ca421271c1e174e31c0da982"}, {"id": "skill_tree_rpgs", "title": "Skill Tree (RPG)", "version": "1.6.2+26.1.2", "category": "required", "tag": "RPG", "filename": "skill_tree-fabric-1.6.2+26.1.2.jar", "glob": "skill_tree-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/PjDhruSC/versions/CoXSPb1I/skill_tree-fabric-1.6.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/skill-tree", "size": 2990760, "sha1": "3295978acf856f47a0038a1e5d11c432c1e07839", "sha256": "12ecb42542a84dcf503b0b5c54aac8894b8a8400a28abf4fd8d49197f863b297", "sha512": "235a8eb4570a9f6d34bdddcf52297319e4d3cf4111756d090cf8034a037483b8279437cf4217ff9bbe71cd30d9c2b3ce2cce164ad7a8cc00802f90373ab50c0a"}, {"id": "puffish_skills", "title": "Pufferfish's Skills", "version": "0.19.2-26.1-fabric", "category": "required", "tag": "RPG", "filename": "puffish_skills-0.19.2-26.1-fabric.jar", "glob": "puffish_skills-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/hqQqvaa4/versions/Uhs6RdHK/puffish_skills-0.19.2-26.1-fabric.jar", "page": "https://modrinth.com/mod/skills", "size": 640145, "sha1": "f584beb228a7aab7527400fdbecb336395d7a706", "sha256": "49b36130a856b22518586e8296621ee16be54bdb0009807364d13718c0952d9c", "sha512": "f12b5b27c95005635979f02db902668030410067941099f4ea68bf0c66da79200cc3cde4bad1fb7c2cb03d36fe2742a5c49079db6128392c1608db7b8a0d7692"}, {"id": "runes", "title": "Runes", "version": "1.3.2+26.1.2", "category": "required", "tag": "RPG", "filename": "runes-fabric-1.3.2+26.1.2.jar", "glob": "runes-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/lP9Yrr1E/versions/49w4X0AF/runes-fabric-1.3.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/runes", "size": 385837, "sha1": "c0ed37dddb2a012759335b5e6cda0df4f650b4e6", "sha256": "fce218c50dbf911985636bdea3e1d5fa89ceb05e21e7020ab91a7e7eff89d6a3", "sha512": "839fa2b2a6ab29847b59d94b2a8122cf2416a03d6e390c3797fb4c4ed9586c3fe371582bad50bdf592a0fbefc45e2d42ea27f81528522ee4940e694989f6d5de"}, {"id": "ranged_weapon_api", "title": "Ranged Weapon API", "version": "4.0.0+26.1.2", "category": "required", "tag": "RPG", "filename": "ranged_weapon_api-fabric-4.0.0+26.1.2.jar", "glob": "ranged_weapon_api-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/AqaIIO6D/versions/7lq0P8Ck/ranged_weapon_api-fabric-4.0.0%2B26.1.2.jar", "page": "https://modrinth.com/mod/ranged-weapon-api", "size": 157328, "sha1": "1a6c699ddfed4cd7aac99a65b1ce9ef6e66b7135", "sha256": "7cb66803dd376f46dc592a27618941413ef82591a62efdbf1c198284022ef595", "sha512": "081e870bdf7bc8284e03df77fef7c22fcd39365d4d27f34cedc7c841201fb2a0dbef191d4ab23d99745f4135e67f14ed9b9e3901e8f36ce6cda77cf4f038ee26"}, {"id": "critical_strike", "title": "Critical Strike", "version": "1.0.6+26.1.2", "category": "required", "tag": "RPG", "filename": "critical_strike-fabric-1.0.6+26.1.2.jar", "glob": "critical_strike-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/ilvNBzFn/versions/VtX28Kqr/critical_strike-fabric-1.0.6%2B26.1.2.jar", "page": "https://modrinth.com/mod/critical-strike", "size": 157442, "sha1": "eab5766ec17bacfcf44972e655c9d0b4cf2c97a7", "sha256": "964705a1c2dcccad5317ed83e3e64b8e31d371c602dd9ad925a8223d14a21e18", "sha512": "b3feb629c12ccc1cbf4a20bdd98f994665a662b92ef74d5dcf6f5063e2f01622bea6effa894ed5bbeec4dd67eba4a46995adb7bce22e5db158dfb3461998a883"}, {"id": "trinkets_updated", "title": "Trinkets", "version": "4.0.1+26.1", "category": "required", "tag": "RPG", "filename": "trinkets-4.0.1+26.1.jar", "glob": "trinkets-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/XaT8sLP6/versions/XkGsalta/trinkets-4.0.1%2B26.1.jar", "page": "https://modrinth.com/mod/trinkets-updated", "size": 663582, "sha1": "2070dd270aeac5c8f99150bfe7085acdd0603a12", "sha256": "c7a77d268dd8a291059b67380d50e99f8d55a9b18f8de66a412a9ef6a4e02bff", "sha512": "1fec150053ef4e8a2f89614652930709d32a7fda8d1dc86268241522df9c7b15cd87beed374f6b34ade75d7ade82ae6a0dea4d02f5ccf873f8300c7e07558024"}, {"id": "armor_model_api", "title": "Armor Model API", "version": "1.1.2+26.1.2", "category": "required", "tag": "RPG", "filename": "armor_model_api-fabric-1.1.2+26.1.2.jar", "glob": "armor_model_api-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/onz2NN2n/versions/H8Tfhy45/armor_model_api-fabric-1.1.2%2B26.1.2.jar", "page": "https://modrinth.com/mod/armor-model-api", "size": 100364, "sha1": "25113da138a9caee0658bc03fe79d097a402dbfe", "sha256": "cdc766090fb3f9bebed3c47bd3b64288de5a27f0c7e590a4c9dc6e194b42ee61", "sha512": "58ef18e31a8ba26d8c524588d346a2561699307259d01873f388ec379c860692ea219c604698fad347d916b1eecf8ee8177f8cd41bf0b747a07c1470f60acbda"}, {"id": "bundleapi", "title": "Bundle API", "version": "3.0.0+26.1.2", "category": "required", "tag": "RPG", "filename": "bundle-api-fabric-3.0.0+26.1.2.jar", "glob": "bundle-api-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/n8QN6Z1a/versions/l1crvwev/bundle-api-fabric-3.0.0%2B26.1.2.jar", "page": "https://modrinth.com/mod/bundle-api", "size": 109898, "sha1": "f5d09fc8be3013b468c7dddbb97806ab396a1a90", "sha256": "c3d955a5072f0dc39c5ff6b7bad7ac64d0842122e1fe1bb6b9890087d1eb8c71", "sha512": "83b023d9ac57c58842b14c49c84e1477a393f4c7e26092907c1d59ef5b2f30cc0c158ff4363e40152f43a8e8bd09cd554acfd83681e9c12e93a8f9e08d0e21fb"}, {"id": "voicechat", "title": "Simple Voice Chat (Голосовой чат)", "version": "2.6.22+26.1.2", "category": "optional", "tag": "Опц.", "filename": "voicechat-fabric-2.6.22+26.1.2.jar", "glob": "voicechat-fabric-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/Z8DASI8B/voicechat-fabric-2.6.22%2B26.1.2.jar", "page": "https://modrinth.com/mod/simple-voice-chat", "size": 5526001, "sha1": "6fc0c5a5e302828306019df148bdf157ea2007b4", "sha256": "263907108ecc91935ffad3ac03d839316c9e3996944de1177ff1d336a4ab551d", "sha512": "adac8ed875bb9f1ac50ef47a878eaf64f2aaa303a1e5e540f1abf2c9abbb88ed4df532906cee0f99635659e7440d8330d23a9b5d2191c8c99ba7edcb82b438b2"}, {"id": "emotecraft", "title": "Emotecraft (Эмоции)", "version": "3.3.0-b.build.177", "category": "optional", "tag": "Опц.", "filename": "emotecraft-for-MC26.1.2-3.3.0-b.build.177.jar", "glob": "emotecraft-*.jar", "source": "modrinth", "url": "https://cdn.modrinth.com/data/pZ2wrerK/versions/7xQ43ksm/emotecraft-for-MC26.1.2-3.3.0-b.build.177.jar", "page": "https://modrinth.com/mod/emotecraft", "size": 931206, "sha1": "9ff7dd1bbd734fb6533cd0ade2c297afad8bdf3a", "sha256": "35671269ab94457c3cd2a89dc4c3ae8650ef4b8d40459dbc9f1528de82ac1776", "sha512": "cbdd13037fb48c63e81c7cf25ea2c800cde505fbefa4fd150160fc840252cf5888ea83d5b16fecb8508bc7a102539d840954ef4050af7f7f789300225c15a72f"}]};
+const MODS = MANIFEST.mods;
+const AM = MANIFEST.automodpack;
 
+// Date badge
+try {
+  const dt = new Date(MANIFEST.generated_at);
+  document.getElementById("updatedBadge").textContent =
+    "Актуально на " + dt.toLocaleDateString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+} catch {}
+
+// AutoModpack card links
+const amBtn = document.getElementById("amDownloadBtn");
+amBtn.href = AM.url;
+amBtn.textContent = `Скачать AutoModpack ${AM.version} (.jar · ${(AM.size / 1048576).toFixed(1)} МБ)`;
+document.getElementById("amPageBtn").href = AM.page;
+
+if (location.hash === "#automodpack") {
+  document.getElementById("automodpack").classList.add("highlight");
+}
+
+// Parse URL params: ?missing=village_hud,cushionbackport&all=1
+const params = new URLSearchParams(location.search);
+const missingParam = (params.get("missing") || "").trim();
+const allParam = params.get("all") === "1";
+const missingIds = new Set(
+  missingParam
+    ? missingParam.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
+    : []
+);
+
+// Match missing IDs against manifest
+const missingMods = MODS.filter(m => missingIds.has(m.id.toLowerCase()));
+const selectedIds = new Set(
+  missingMods.length > 0
+    ? missingMods.map(m => m.id)
+    : MODS.filter(m => m.category !== "optional").map(m => m.id)
+);
+
+// Render missing banner if ?missing=... or ?all=1
+const banner = document.getElementById("missingBanner");
+if (missingMods.length > 0) {
+  banner.classList.add("show");
+  const n = missingMods.length;
+  document.getElementById("missingTitle").textContent =
+    n === 1 ? "Тебе не хватает 1 мода (или устарела версия)" : `Тебе не хватает ${n} модов (или устарели версии)`;
+
+  const listEl = document.getElementById("missingList");
+  missingMods.forEach(m => {
+    const row = document.createElement("div");
+    row.className = "missing-row";
+    const left = document.createElement("div");
+    const title = document.createElement("b");
+    title.textContent = m.title;
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = `${m.filename} · ${formatSize(m.size)} · ${m.source === "modrinth" ? "Modrinth CDN" : "HTTPS GitHub Pages"}`;
+    const hint = document.createElement("div");
+    hint.className = "ver-hint";
+    hint.textContent = `Если в папке mods уже лежит старый ${m.glob} — удали его перед заменой.`;
+    left.appendChild(title);
+    left.appendChild(meta);
+    left.appendChild(hint);
+
+    const dl = document.createElement("a");
+    dl.className = "btn btn-ghost btn-sm";
+    dl.href = m.url;
+    dl.download = m.filename;
+    dl.rel = "noopener noreferrer";
+    dl.textContent = "⬇ Скачать .jar";
+
+    row.appendChild(left);
+    row.appendChild(dl);
+    listEl.appendChild(row);
+  });
+
+  if (missingMods.length === 1) {
+    const single = document.getElementById("dlSingleBtn");
+    single.style.display = "inline-flex";
+    single.href = missingMods[0].url;
+    single.download = missingMods[0].filename;
+    single.textContent = `⬇ Скачать ${missingMods[0].filename}`;
+  }
+
+  document.getElementById("tabMissing").style.display = "";
+} else if (allParam) {
+  banner.classList.add("show");
+  document.getElementById("missingTitle").textContent = "Нужны моды сервера";
+  document.getElementById("missingDesc").textContent =
+    "Похоже, у тебя ещё не стоят моды сервера (или не стоит ModGate). Самый простой путь — поставить AutoModpack (1 файл) или скачать все обязательные моды одним архивом ниже.";
+  document.getElementById("dlMissingZipBtn").textContent = "⬇ Скачать все обязательные моды (.zip · SHA-256)";
+}
+
+function formatSize(bytes) {
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " МБ";
+  return Math.max(1, Math.round(bytes / 1024)) + " КБ";
+}
+
+// Render full mod grid with checkboxes
 const grid = document.getElementById("modGrid");
-MODS.forEach(m => {
-  const row = document.createElement("div");
-  row.className = "mod-item";
+document.getElementById("allModsTitle").textContent = `📋 Все моды сервера (${MODS.length})`;
 
-  const main = document.createElement("div");
-  main.className = "mod-main";
-  const dl = document.createElement("a");
-  dl.className = "mod-dl";
-  dl.href = m.url;
-  dl.rel = "noopener noreferrer";
-  dl.title = m.file;
-  dl.textContent = m.title;
-  main.appendChild(dl);
+function renderGrid() {
+  grid.innerHTML = "";
+  MODS.forEach(m => {
+    const row = document.createElement("div");
+    row.className = "mod-item" + (missingIds.has(m.id.toLowerCase()) ? " is-missing" : "");
 
-  const links = document.createElement("div");
-  links.className = "mod-links";
-  const tag = document.createElement("span");
-  tag.className = "mod-tag";
-  tag.textContent = m.tag;
-  const page = document.createElement("a");
-  page.className = "mod-page";
-  page.href = m.page;
-  page.target = "_blank";
-  page.rel = "noopener noreferrer";
-  page.textContent = "Modrinth";
-  links.appendChild(tag);
-  links.appendChild(page);
+    const main = document.createElement("div");
+    main.className = "mod-main";
 
-  row.appendChild(main);
-  row.appendChild(links);
-  grid.appendChild(row);
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = selectedIds.has(m.id);
+    cb.addEventListener("change", () => {
+      if (cb.checked) selectedIds.add(m.id); else selectedIds.delete(m.id);
+      updateSelectionUI();
+    });
+
+    const info = document.createElement("div");
+    info.className = "mod-info";
+    const dl = document.createElement("a");
+    dl.className = "mod-dl";
+    dl.href = m.url;
+    dl.download = m.filename;
+    dl.rel = "noopener noreferrer";
+    dl.title = `${m.filename}\nSHA-256: ${m.sha256}`;
+    dl.textContent = m.title;
+
+    const ver = document.createElement("span");
+    ver.className = "mod-ver";
+    ver.textContent = `${m.version} · ${formatSize(m.size)}`;
+
+    info.appendChild(dl);
+    info.appendChild(ver);
+    main.appendChild(cb);
+    main.appendChild(info);
+
+    const links = document.createElement("div");
+    links.className = "mod-links";
+    const tag = document.createElement("span");
+    tag.className = "mod-tag" + (m.source === "self" ? " self" : "");
+    tag.textContent = m.tag;
+    links.appendChild(tag);
+
+    if (m.page) {
+      const page = document.createElement("a");
+      page.className = "mod-page";
+      page.href = m.page;
+      page.target = "_blank";
+      page.rel = "noopener noreferrer";
+      page.textContent = "Modrinth";
+      links.appendChild(page);
+    }
+
+    row.appendChild(main);
+    row.appendChild(links);
+    grid.appendChild(row);
+  });
+  updateSelectionUI();
+}
+
+function getSelectedMods() {
+  return MODS.filter(m => selectedIds.has(m.id));
+}
+
+function updateSelectionUI() {
+  const n = selectedIds.size;
+  const btn = document.getElementById("dlSelectedZipBtn");
+  btn.textContent = `⬇ Скачать выбранные (${n}) .zip`;
+  btn.disabled = n === 0;
+  if (state.pack === "selected") updateCmd();
+}
+
+document.getElementById("selReqBtn").addEventListener("click", () => {
+  selectedIds.clear();
+  MODS.filter(m => m.category !== "optional").forEach(m => selectedIds.add(m.id));
+  renderGrid();
+});
+document.getElementById("selAllBtn").addEventListener("click", () => {
+  MODS.forEach(m => selectedIds.add(m.id));
+  renderGrid();
+});
+document.getElementById("selNoneBtn").addEventListener("click", () => {
+  selectedIds.clear();
+  renderGrid();
 });
 
-const state = { os: "mac", pack: "cushion", launcher: "prism" };
+// Pure-JS CRC32 + STORE ZIP builder + Web Crypto SHA-256 verification
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+async function sha256Hex(arrayBuffer) {
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error("Для проверки SHA-256 страница должна быть открыта по HTTPS.");
+  }
+  const digest = await crypto.subtle.digest("SHA-256", arrayBuffer);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function buildZipBlob(entries) {
+  // entries: [{ name: string, data: Uint8Array }]
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const e of entries) {
+    const nameBytes = enc.encode(e.name);
+    const data = e.data;
+    const crc = crc32(data);
+    const len = data.length;
+
+    // Local file header (30 bytes + name)
+    const lh = new ArrayBuffer(30 + nameBytes.length);
+    const lv = new DataView(lh);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);       // version needed
+    lv.setUint16(6, 0x0800, true);   // UTF-8 flag
+    lv.setUint16(8, 0, true);        // method 0 (STORE — JARs are already compressed)
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, len, true);
+    lv.setUint32(22, len, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    new Uint8Array(lh, 30).set(nameBytes);
+
+    localParts.push(new Uint8Array(lh), data);
+
+    // Central directory header (46 bytes + name)
+    const ch = new ArrayBuffer(46 + nameBytes.length);
+    const cv = new DataView(ch);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, len, true);
+    cv.setUint32(24, len, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    new Uint8Array(ch, 46).set(nameBytes);
+
+    centralParts.push(new Uint8Array(ch));
+    offset += 30 + nameBytes.length + len;
+  }
+
+  let centralSize = 0;
+  for (const p of centralParts) centralSize += p.length;
+
+  const eocd = new ArrayBuffer(22);
+  const ev = new DataView(eocd);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: "application/zip" });
+}
+
+async function downloadVerifiedZip(modsList, zipName, statusEl, btnEl) {
+  if (!modsList.length) return;
+  btnEl.disabled = true;
+  statusEl.className = "status-line";
+  try {
+    const entries = [];
+    for (let i = 0; i < modsList.length; i++) {
+      const m = modsList[i];
+      statusEl.textContent = `Скачивание и проверка SHA-256 (${i + 1}/${modsList.length}): ${m.filename}...`;
+      const resp = await fetch(m.url, { mode: "cors", credentials: "omit" });
+      if (!resp.ok) throw new Error(`Ошибка загрузки ${m.filename}: HTTP ${resp.status}`);
+      const buf = await resp.arrayBuffer();
+      const actualHash = await sha256Hex(buf);
+      if (actualHash.toLowerCase() !== m.sha256.toLowerCase()) {
+        throw new Error(`НЕ СОВПАЛ SHA-256 для ${m.filename}! Загрузка отменена ради безопасности.`);
+      }
+      entries.push({ name: m.filename, data: new Uint8Array(buf) });
+    }
+    statusEl.textContent = `Сборка архива ${zipName}...`;
+    const blob = buildZipBlob(entries);
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = zipName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    statusEl.textContent = `✓ Готово! Все ${entries.length} файл(а/ов) прошли проверку SHA-256. Распакуй архив в папку mods.`;
+  } catch (err) {
+    statusEl.className = "status-line err";
+    statusEl.textContent = "✕ " + (err && err.message ? err.message : String(err));
+  } finally {
+    btnEl.disabled = false;
+  }
+}
+
+document.getElementById("dlMissingZipBtn").addEventListener("click", () => {
+  const list = missingMods.length > 0 ? missingMods : MODS.filter(m => m.category !== "optional");
+  const name = missingMods.length > 0 ? "missing-mods.zip" : `village-mods-${MANIFEST.minecraft}.zip`;
+  downloadVerifiedZip(list, name, document.getElementById("missingStatus"), document.getElementById("dlMissingZipBtn"));
+});
+
+document.getElementById("dlSelectedZipBtn").addEventListener("click", () => {
+  downloadVerifiedZip(getSelectedMods(), "selected-mods.zip", document.getElementById("gridStatus"), document.getElementById("dlSelectedZipBtn"));
+});
+
+// Terminal command builder
+const state = {
+  os: navigator.platform && navigator.platform.toLowerCase().includes("win") ? "win" : "mac",
+  pack: missingMods.length > 0 ? "missing" : "automodpack",
+  launcher: "prism",
+};
+
+function resolveAbsoluteUrl(url) {
+  return new URL(url, location.href).href;
+}
+
+function getCommandList() {
+  if (state.pack === "missing" && missingMods.length > 0) return missingMods;
+  if (state.pack === "automodpack") return [{ ...AM, glob: "automodpack-*.jar" }];
+  if (state.pack === "selected") return getSelectedMods();
+  return MODS.filter(m => m.category !== "optional");
+}
 
 function buildCmd() {
-  const list = state.pack === "cushion" ? [MODS[0]] : MODS;
+  const list = getCommandList();
+  if (!list.length) return "# Выбери хотя бы один мод в списке ниже";
   if (state.os === "mac") {
     const dir = state.launcher === "prism"
       ? "$HOME/Library/Application Support/PrismLauncher/instances/Fabulously Optimized/minecraft/mods"
       : "$HOME/Library/Application Support/minecraft/mods";
     if (list.length === 1) {
       const m = list[0];
-      return `DIR="${dir}"; mkdir -p "$DIR" && TMP=$(mktemp) && curl -fsSL "${m.url}" -o "$TMP" && echo "${m.sha256}  $TMP" | shasum -a 256 -c - && mv -f "$TMP" "$DIR/${m.file}"`;
+      const u = resolveAbsoluteUrl(m.url);
+      return `DIR="${dir}"; mkdir -p "$DIR" && TMP=$(mktemp) && curl -fsSL "${u}" -o "$TMP" && echo "${m.sha256}  $TMP" | shasum -a 256 -c - && rm -f "$DIR"/${m.glob} && mv -f "$TMP" "$DIR/${m.filename}"`;
     }
-    const rows = list.map(m => `${m.sha256} ${m.file} ${m.url}`).join("\n");
-    return `DIR="${dir}"; mkdir -p "$DIR" && while read -r SHA FILE URL; do TMP=$(mktemp); curl -fsSL "$URL" -o "$TMP" && echo "$SHA  $TMP" | shasum -a 256 -c - >/dev/null && mv -f "$TMP" "$DIR/$FILE" || { rm -f "$TMP"; echo "ERR: $FILE"; exit 1; }; echo "OK: $FILE"; done <<'EOF'\n${rows}\nEOF`;
+    const rows = list.map(m => `${m.sha256} ${m.glob} ${m.filename} ${resolveAbsoluteUrl(m.url)}`).join("\n");
+    return `DIR="${dir}"; mkdir -p "$DIR" && while read -r SHA GLOB FILE URL; do TMP=$(mktemp); curl -fsSL "$URL" -o "$TMP" && echo "$SHA  $TMP" | shasum -a 256 -c - >/dev/null && rm -f "$DIR"/$GLOB && mv -f "$TMP" "$DIR/$FILE" || { rm -f "$TMP"; echo "ERR: $FILE"; exit 1; }; echo "OK: $FILE"; done <<'EOF'\n${rows}\nEOF`;
   } else {
     const dir = state.launcher === "prism"
       ? "$env:APPDATA\\PrismLauncher\\instances\\Fabulously Optimized\\minecraft\\mods"
       : "$env:APPDATA\\.minecraft\\mods";
     if (list.length === 1) {
       const m = list[0];
-      return `$d="${dir}"; New-Item -ItemType Directory -Force -Path $d | Out-Null; $t=New-TemporaryFile; Invoke-WebRequest "${m.url}" -OutFile $t; if((Get-FileHash $t -Algorithm SHA256).Hash -ne "${m.sha256.toUpperCase()}"){ Remove-Item $t; throw "SHA256 mismatch" }; Move-Item -Force $t (Join-Path $d "${m.file}")`;
+      const u = resolveAbsoluteUrl(m.url);
+      return `$d="${dir}"; New-Item -ItemType Directory -Force -Path $d | Out-Null; $t=New-TemporaryFile; Invoke-WebRequest "${u}" -OutFile $t; if((Get-FileHash $t -Algorithm SHA256).Hash -ne "${m.sha256.toUpperCase()}"){ Remove-Item $t; throw "SHA256 mismatch" }; Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $d "${m.glob}"); Move-Item -Force $t (Join-Path $d "${m.filename}")`;
     }
-    const rows = list.map(m => `@("${m.sha256.toUpperCase()}","${m.file}","${m.url}")`).join(",\n  ");
-    return `$d="${dir}"; New-Item -ItemType Directory -Force -Path $d | Out-Null; @(\n  ${rows}\n) | ForEach-Object { $t=New-TemporaryFile; Invoke-WebRequest $_[2] -OutFile $t; if((Get-FileHash $t -Algorithm SHA256).Hash -ne $_[0]){ Remove-Item $t; throw "SHA256 mismatch: $($_[1])" }; Move-Item -Force $t (Join-Path $d $_[1]); Write-Host "OK: $($_[1])" }`;
+    const rows = list.map(m => `@("${m.sha256.toUpperCase()}","${m.glob}","${m.filename}","${resolveAbsoluteUrl(m.url)}")`).join(",\n  ");
+    return `$d="${dir}"; New-Item -ItemType Directory -Force -Path $d | Out-Null; @(\n  ${rows}\n) | ForEach-Object { $t=New-TemporaryFile; Invoke-WebRequest $_[3] -OutFile $t; if((Get-FileHash $t -Algorithm SHA256).Hash -ne $_[0]){ Remove-Item $t; throw "SHA256 mismatch: $($_[2])" }; Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $d $_[1]); Move-Item -Force $t (Join-Path $d $_[2]); Write-Host "OK: $($_[2])" }`;
   }
 }
 
@@ -384,8 +658,9 @@ function updateCmd() {
   document.getElementById("cmdText").textContent = buildCmd();
 }
 
-function bindTabs(id, key) {
+function syncTabs(id, key) {
   document.querySelectorAll(`#${id} .tab`).forEach(btn => {
+    btn.classList.toggle("active", btn.dataset[key] === state[key]);
     btn.addEventListener("click", () => {
       document.querySelectorAll(`#${id} .tab`).forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
@@ -395,9 +670,10 @@ function bindTabs(id, key) {
   });
 }
 
-bindTabs("osTabs", "os");
-bindTabs("packTabs", "pack");
-bindTabs("launcherTabs", "launcher");
+renderGrid();
+syncTabs("osTabs", "os");
+syncTabs("packTabs", "pack");
+syncTabs("launcherTabs", "launcher");
 updateCmd();
 
 document.getElementById("copyBtn").addEventListener("click", async () => {
